@@ -13,7 +13,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "setup": "prisma generate && prisma db push --skip-generate && tsx prisma/seed.ts",
     "test": "vitest run",
-    "postinstall": "node scripts/prisma-generate.mjs"
+    "postinstall": "node scripts/prisma-generate.mjs && node scripts/bootstrap-db.mjs",
+    "db:bootstrap": "node scripts/bootstrap-db.mjs"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
