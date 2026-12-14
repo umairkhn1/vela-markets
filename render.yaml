@@ -1,11 +1,13 @@
 # One-click API deployment (Render blueprint). The web app goes to Vercel.
+# Free instances sleep after ~15 minutes idle; the first request then takes ~40s
+# to wake. Bump both plans when you want the desk to stay warm.
 services:
   - type: web
     name: vela-api
     runtime: docker
     dockerfilePath: ./apps/api/Dockerfile
     dockerContext: ./apps/api
-    plan: starter
+    plan: free
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
@@ -29,4 +31,4 @@ services:
 
 databases:
   - name: vela-db
-    plan: basic-256mb
+    plan: free

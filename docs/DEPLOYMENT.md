@@ -31,6 +31,11 @@ The build runs `next build` inside `apps/web`; nothing else is needed. `/api/*` 
 
 ## 3. API on Render
 
+> Free tier note: a free web service sleeps after about 15 minutes idle and the next
+> request pays a ~40 second cold start, which the desk shows as a spinner. Fine for
+> sharing a demo, not for a real desk.
+
+
 `render.yaml` provisions Postgres and the API container together.
 
 1. Render → **New → Blueprint** → pick the repo.
