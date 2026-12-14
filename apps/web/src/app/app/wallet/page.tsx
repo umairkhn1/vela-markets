@@ -247,7 +247,8 @@ export default function WalletPage() {
                     Every stake, payout, deposit and adjustment posts here with the balance after the entry.
                   </Empty>
                 ) : (
-                  <table className="ledger">
+                  <div className="overflow-x-auto">
+<table className="ledger">
                     <thead>
                       <tr>
                         <th>Type</th>
@@ -272,6 +273,7 @@ export default function WalletPage() {
                       ))}
                     </tbody>
                   </table>
+</div>
                 )}
               </div>
             )}
@@ -288,7 +290,8 @@ export default function WalletPage() {
             {!data || data.deposits.length === 0 ? (
               <Empty title="No deposits yet" />
             ) : (
-              <table className="ledger">
+              <div className="overflow-x-auto">
+<table className="ledger">
                 <thead>
                   <tr>
                     <th className="num text-right">Amount</th>
@@ -310,6 +313,7 @@ export default function WalletPage() {
                   ))}
                 </tbody>
               </table>
+</div>
             )}
           </section>
 
@@ -321,7 +325,8 @@ export default function WalletPage() {
             {!data || data.withdrawals.length === 0 ? (
               <Empty title="No withdrawal requests" />
             ) : (
-              <table className="ledger">
+              <div className="overflow-x-auto">
+<table className="ledger">
                 <thead>
                   <tr>
                     <th className="num text-right">Amount</th>
@@ -343,6 +348,7 @@ export default function WalletPage() {
                   ))}
                 </tbody>
               </table>
+</div>
             )}
           </section>
         </div>

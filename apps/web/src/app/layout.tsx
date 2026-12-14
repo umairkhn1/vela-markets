@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Fraunces, IBM_Plex_Mono, Inter } from 'next/font/google';
 import './globals.css';
 import { ToastProvider } from '@/components/ui';
@@ -27,6 +27,12 @@ export const metadata: Metadata = {
   title: 'Vela Markets — fixed-time trading, on the record',
   description:
     'Vela Markets is a dual-mode trading platform: a fully simulated demo desk and a real-money rail that stays switched off until licensing and provider approvals are in place.',
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#f4efe5',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

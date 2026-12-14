@@ -197,7 +197,8 @@ export default function DashboardPage() {
                 Place a trade in the terminal and it appears here with a live countdown and mark-to-market price.
               </Empty>
             ) : (
-              <table className="ledger">
+              <div className="overflow-x-auto">
+<table className="ledger">
                 <thead>
                   <tr>
                     <th>Market</th>
@@ -229,6 +230,7 @@ export default function DashboardPage() {
                   })}
                 </tbody>
               </table>
+</div>
             )}
           </section>
 
@@ -245,7 +247,8 @@ export default function DashboardPage() {
                 Settled contracts land here with entry, exit and the tick that decided them.
               </Empty>
             ) : (
-              <table className="ledger">
+              <div className="overflow-x-auto">
+<table className="ledger">
                 <thead>
                   <tr>
                     <th>Market</th>
@@ -280,6 +283,7 @@ export default function DashboardPage() {
                   ))}
                 </tbody>
               </table>
+</div>
             )}
           </section>
         </div>
@@ -293,7 +297,8 @@ export default function DashboardPage() {
                 Terminal
               </Link>
             </div>
-            <table className="ledger">
+            <div className="overflow-x-auto">
+<table className="ledger">
               <tbody>
                 {instruments.slice(0, 6).map((i) => {
                   const live = quotes[i.symbol]?.price ?? i.price;
@@ -316,6 +321,7 @@ export default function DashboardPage() {
                 })}
               </tbody>
             </table>
+</div>
           </section>
 
           <section className="border border-rule bg-card p-4">

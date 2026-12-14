@@ -58,15 +58,19 @@ const SPEC: Array<[string, string]> = [
 export default function LandingPage() {
   const [instruments, setInstruments] = useState<Instrument[]>([]);
   const [gates, setGates] = useState<{ realTrading: boolean; realDeposits: boolean } | null>(null);
+  const [feedDown, setFeedDown] = useState(false);
   const { quotes } = useTicks();
 
   useEffect(() => {
     get<{ instruments: Instrument[] }>('/markets/instruments')
-      .then((d) => setInstruments(d.instruments))
-      .catch(() => setInstruments([]));
+      .then((d) => {
+        setInstruments(d.instruments);
+        setFeedDown(d.instruments.length === 0);
+      })
+      .catch(() => setFeedDown(true));
     get<{ realTrading: boolean; realDeposits: boolean }>('/markets/gates')
       .then(setGates)
-      .catch(() => setGates(null));
+      .catch(() => setGates({ realTrading: false, realDeposits: false }));
   }, []);
 
   const board = instruments.slice(0, 6);
@@ -78,7 +82,9 @@ export default function LandingPage() {
       <div className="overflow-hidden border-b border-rule bg-card">
         <div className="flex w-max ticker-track">
           {strip.length === 0 && (
-            <span className="px-4 py-1.5 text-[11px] text-ink-faint">Connecting to market feed…</span>
+            <span className="px-4 py-1.5 text-[11px] text-ink-faint">
+              {feedDown ? 'Market feed unavailable — the API is not connected to this deployment' : 'Connecting to market feed…'}
+            </span>
           )}
           {strip.map((i, idx) => (
             <span
@@ -166,7 +172,8 @@ export default function LandingPage() {
               {gates === null ? 'checking' : gates.realTrading ? 'real money on' : 'real money off'}
             </Badge>
           </div>
-          <table className="ledger">
+          <div className="overflow-x-auto">
+<table className="ledger">
             <thead>
               <tr>
                 <th>Market</th>
@@ -179,7 +186,7 @@ export default function LandingPage() {
               {board.length === 0 && (
                 <tr>
                   <td colSpan={4} className="py-6 text-center text-[12px] text-ink-faint">
-                    Waiting for the first tick…
+                    {feedDown ? 'Feed offline — point API_URL at a running API to stream prices.' : 'Waiting for the first tick…'}
                   </td>
                 </tr>
               )}
@@ -203,6 +210,7 @@ export default function LandingPage() {
               })}
             </tbody>
           </table>
+</div>
           <div className="border-t border-rule bg-sand/60 px-4 py-2.5 text-[10.5px] leading-relaxed text-ink-faint">
             Live rows are pulled from a public exchange feed. Rows marked <span className="text-gold">sim</span> are a
             simulated feed and are restricted to demo accounts.
@@ -282,7 +290,8 @@ export default function LandingPage() {
               placeholder screen.
             </p>
           </div>
-          <table className="ledger">
+          <div className="overflow-x-auto">
+<table className="ledger">
             <thead>
               <tr>
                 <th className="w-[180px]">Layer</th>
@@ -298,6 +307,7 @@ export default function LandingPage() {
               ))}
             </tbody>
           </table>
+</div>
         </div>
       </section>
 
@@ -342,7 +352,7 @@ export default function LandingPage() {
             <div className="flex gap-5 text-[11.5px] text-ink-soft">
               <Link href="/login" className="hover:text-ink">Sign in</Link>
               <Link href="/register" className="hover:text-ink">Open demo</Link>
-              <a href="https://github.com" className="hover:text-ink">Source</a>
+              <a href="https://github.com/umairkhn1/vela-markets" className="hover:text-ink">Source</a>
             </div>
           </div>
         </div>

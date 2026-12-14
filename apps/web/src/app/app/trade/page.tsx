@@ -34,6 +34,7 @@ function Terminal() {
   const [recent, setRecent] = useState<Trade[]>([]);
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(Date.now());
+  const [chartHeight, setChartHeight] = useState(380);
 
   const account = me?.accounts.find((a) => a.mode === mode);
   const instrument = instruments.find((i) => i.symbol === selected);
@@ -60,6 +61,13 @@ function Terminal() {
       window.clearInterval(c);
     };
   }, [loadInstruments, loadTrades]);
+
+  useEffect(() => {
+    const fit = () => setChartHeight(window.innerWidth < 640 ? 240 : 380);
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, []);
 
   useEffect(() => {
     if (instrument && !instrument.durationsSeconds.includes(duration)) {
@@ -155,16 +163,16 @@ function Terminal() {
       <section className="order-1 min-w-0 space-y-3 xl:order-2">
         <div className="border border-rule bg-card">
           <div className="flex flex-wrap items-end justify-between gap-3 border-b border-rule px-4 py-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-display text-[19px] leading-none tracking-tight">{instrument?.symbol ?? '—'}</h1>
-                <Badge tone={instrument?.isVerified ? 'up' : 'warn'}>
-                  {instrument?.isVerified ? `live · ${instrument.tickSource}` : 'simulated feed'}
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <h1 className="font-display text-[18px] leading-none tracking-tight">{instrument?.symbol ?? '—'}</h1>
+                <Badge tone={instrument?.isVerified ? 'up' : 'warn'} className="text-[9px]">
+                  {instrument?.isVerified ? instrument.tickSource : 'simulated'}
                 </Badge>
-                {!connected && <Badge tone="neutral">reconnecting</Badge>}
+                {!connected && <Badge tone="neutral" className="text-[9px]">polling</Badge>}
               </div>
-              <div className="mt-1.5 flex items-baseline gap-2.5">
-                <span className="num text-[27px] font-medium leading-none tracking-tight">
+              <div className="mt-2 flex items-baseline gap-2.5">
+                <span className="num text-[24px] font-medium leading-none tracking-tight sm:text-[27px]">
                   {livePrice != null ? livePrice.toFixed(precision) : '—'}
                 </span>
               </div>
@@ -175,7 +183,7 @@ function Terminal() {
             </div>
           </div>
           <div className="p-2">
-            <PriceChart symbol={selected} livePrice={livePrice} precision={precision} />
+            <PriceChart symbol={selected} livePrice={livePrice} precision={precision} height={chartHeight} />
           </div>
         </div>
 
@@ -190,7 +198,8 @@ function Terminal() {
               Stake a contract on the right. It settles automatically at expiry and posts to the ledger.
             </Empty>
           ) : (
-            <table className="ledger">
+            <div className="overflow-x-auto">
+<table className="ledger">
               <thead>
                 <tr>
                   <th>Market</th>
@@ -224,6 +233,7 @@ function Terminal() {
                 })}
               </tbody>
             </table>
+</div>
           )}
         </div>
 
@@ -235,7 +245,8 @@ function Terminal() {
           {myRecent.length === 0 ? (
             <Empty title="No trade history yet" />
           ) : (
-            <table className="ledger">
+            <div className="overflow-x-auto">
+<table className="ledger">
               <thead>
                 <tr>
                   <th>Market</th>
@@ -268,6 +279,7 @@ function Terminal() {
                 ))}
               </tbody>
             </table>
+</div>
           )}
         </div>
       </section>
