@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "builds": [{ "src": "src/serverless.ts", "use": "@vercel/node", "config": { "maxLambdaSize": "40mb" } }],
+  "routes": [{ "src": "/(.*)", "dest": "src/serverless.ts" }],
+  "functions": { "src/serverless.ts": { "memory": 1024, "maxDuration": 30 } }
+}

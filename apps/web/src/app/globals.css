@@ -1,0 +1,221 @@
+@import 'tailwindcss';
+
+/*
+  Vela Markets — design tokens
+  Editorial / print-finance direction: warm cream paper, white panels, hairline
+  rules, ink-black type, one serif for display and a mono for every number.
+*/
+@theme {
+  --color-paper: #f4efe5;
+  --color-card: #fffdf8;
+  --color-sand: #efe8da;
+  --color-sand-deep: #e4dac7;
+  --color-rule: #dcd2bf;
+  --color-rule-soft: #e9e2d3;
+  --color-ink: #17140f;
+  --color-ink-soft: #5a5245;
+  --color-ink-faint: #8b8173;
+  --color-cream: #fffdf8;
+  --color-up: #1d6b4c;
+  --color-up-soft: #e3efe7;
+  --color-down: #a83e2b;
+  --color-down-soft: #f7e5df;
+  --color-accent: #a94f28;
+  --color-gold: #a8862f;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: var(--font-fraunces), Georgia, 'Times New Roman', serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+}
+
+@layer base {
+  * {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  html {
+    background: var(--color-paper);
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    font-feature-settings: 'ss01' 1, 'cv05' 1;
+  }
+
+  /* every figure in the product is monospaced and tabular */
+  .num,
+  table td.num,
+  table th.num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  ::selection {
+    background: #e9d9c5;
+    color: var(--color-ink);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    font-family: inherit;
+  }
+
+  /* focus: a thin offset ring, never a glow */
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #d8cebc;
+    border-radius: 0;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #c3b7a1;
+  }
+}
+
+@layer components {
+  /* micro label above figures and table heads */
+  .label {
+    font-size: 10px;
+    line-height: 1.2;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-ink-faint);
+  }
+
+  .label-ink {
+    color: var(--color-ink-soft);
+  }
+
+  .panel {
+    background: var(--color-card);
+    border: 1px solid var(--color-rule);
+  }
+
+  .skeleton {
+    background: linear-gradient(90deg, #efe8da 0%, #f6f1e7 50%, #efe8da 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+  }
+  @keyframes shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+
+  /* ruled data table, no zebra, no rounded cells */
+  .ledger {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  .ledger thead th {
+    text-align: left;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-ink-faint);
+    font-weight: 500;
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--color-rule);
+    background: var(--color-sand);
+    white-space: nowrap;
+  }
+  .ledger tbody td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--color-rule-soft);
+    vertical-align: middle;
+  }
+  .ledger tbody tr:hover td {
+    background: #fbf8f1;
+  }
+  .ledger tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  /* subtle paper grain on the canvas — printed feel, not a gradient */
+  .grain {
+    background-image: radial-gradient(#00000008 1px, transparent 0);
+    background-size: 4px 4px;
+  }
+
+  .ticker-track {
+    animation: ticker 42s linear infinite;
+  }
+  @keyframes ticker {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  .rise {
+    animation: rise 0.35s ease-out both;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .live-dot {
+    position: relative;
+  }
+  .live-dot::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    opacity: 0.35;
+    animation: pulse-ring 2s ease-out infinite;
+  }
+  @keyframes pulse-ring {
+    0% {
+      transform: scale(0.7);
+      opacity: 0.5;
+    }
+    70% {
+      transform: scale(1.6);
+      opacity: 0;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+}

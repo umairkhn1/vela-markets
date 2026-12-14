@@ -1,0 +1,17 @@
+{
+  "name": "vela-markets",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Dual-mode trading platform: fully simulated demo desk plus a real-money rail that stays disabled until licensing is in place.",
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "setup": "npm --workspace apps/api run setup",
+    "dev": "concurrently -n api,web -c blue,magenta \"npm --workspace apps/api run dev\" \"npm --workspace apps/web run dev\"",
+    "build": "npm --workspace apps/web run build",
+    "test": "npm --workspace apps/api run test",
+    "db:provider": "node scripts/set-db-provider.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
