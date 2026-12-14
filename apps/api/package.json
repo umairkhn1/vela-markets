@@ -9,10 +9,11 @@
     "start": "tsx src/server.ts",
     "build": "tsc -p tsconfig.json",
     "db:push": "prisma db push --skip-generate",
-    "db:generate": "prisma generate",
+    "db:generate": "node scripts/prisma-generate.mjs",
     "db:seed": "tsx prisma/seed.ts",
     "setup": "prisma generate && prisma db push --skip-generate && tsx prisma/seed.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "postinstall": "node scripts/prisma-generate.mjs"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

@@ -1,0 +1,355 @@
+// Vela Markets — data model (PostgreSQL variant)
+// Generated for hosted deployments: Vercel / Render / Fly. Keep model changes in sync
+// with schema.prisma, or run scripts/sync-schema.mjs after editing either file.
+// Dev/test: SQLite (provider below). Production: PostgreSQL — see scripts/use-postgres.mjs
+// Notes:
+//  * All monetary values are integer MINOR units (cents). Never floats for money.
+//  * Enum-like fields are strings validated by Zod unions in src/types.ts, because SQLite
+//    has no native enum support and we want one schema for both engines.
+//  * JSON-ish fields are stored as JSON text (String) for the same portability reason.
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  email              String    @unique
+  passwordHash       String
+  role               String    @default("USER") // USER | SUPPORT | COMPLIANCE | ADMIN
+  status             String    @default("ACTIVE") // ACTIVE | SUSPENDED | CLOSED
+  emailVerifiedAt    DateTime?
+  twoFactorSecret    String?
+  twoFactorEnabledAt DateTime?
+  failedLoginCount   Int       @default(0)
+  lockedUntil        DateTime?
+  lastLoginAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  profile       Profile?
+  sessions      Session[]
+  accounts      TradingAccount[]
+  trades        Trade[]
+  kycRecords    KycRecord[]
+  loginEvents   LoginEvent[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+  deposits      Deposit[]
+  withdrawals   Withdrawal[]
+  resetTokens   PasswordResetToken[]
+
+  @@index([status])
+}
+
+model Profile {
+  id           String    @id @default(cuid())
+  userId       String    @unique
+  firstName    String?
+  lastName     String?
+  country      String? // ISO-3166-1 alpha-2
+  dateOfBirth  DateTime?
+  phone        String?
+  addressLine1 String?
+  city         String?
+  postalCode   String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Session {
+  id               String    @id @default(cuid())
+  userId           String
+  refreshTokenHash String    @unique
+  userAgent        String?
+  ip               String?
+  createdAt        DateTime  @default(now())
+  lastUsedAt       DateTime  @default(now())
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model LoginEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  email     String
+  ip        String?
+  userAgent String?
+  success   Boolean
+  reason    String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model TradingAccount {
+  id           String   @id @default(cuid())
+  userId       String
+  mode         String // DEMO | REAL
+  currency     String   @default("USD")
+  balanceMinor Int      @default(0) // cached; authoritative value is derived from ledger
+  locked       Boolean  @default(false) // REAL accounts lock until KYC + compliance pass
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entries      LedgerEntry[]
+  trades       Trade[]
+
+  @@unique([userId, mode])
+}
+
+// Append-only double-entry style ledger. Every balance change is one row.
+model LedgerEntry {
+  id                String   @id @default(cuid())
+  accountId         String
+  entryType         String // DEPOSIT | WITHDRAWAL | TRADE_STAKE | TRADE_PAYOUT | TRADE_REFUND | WITHDRAWAL_RESERVE | WITHDRAWAL_RELEASE | ADJUSTMENT | DEMO_TOPUP
+  direction         String // CREDIT | DEBIT
+  amountMinor       Int
+  balanceAfterMinor Int
+  refType           String?
+  refId             String?
+  idempotencyKey    String?  @unique
+  memo              String?
+  createdAt         DateTime @default(now())
+  account           TradingAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, createdAt])
+  @@index([refType, refId])
+}
+
+model Instrument {
+  id                 String   @id @default(cuid())
+  symbol             String   @unique
+  name               String
+  assetClass         String // FOREX | CRYPTO | COMMODITY | INDEX | STOCK
+  quoteCurrency      String   @default("USD")
+  pricePrecision     Int      @default(2)
+  minStakeMinor      Int      @default(100)
+  maxStakeMinor      Int      @default(100000)
+  payoutBps          Int      @default(8000) // 8000 = 80% profit on a win (published)
+  durationsSeconds   String   @default("[60,180,300,600]") // JSON array
+  dataSource         String // coingecko | twelvedata | synthetic
+  providerSymbol     String // provider-specific id
+  realTradingEnabled Boolean  @default(false)
+  demoEnabled        Boolean  @default(true)
+  isActive           Boolean  @default(true)
+  sortOrder          Int      @default(0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  ticks              MarketTick[]
+  candles            MarketCandle[]
+  trades             Trade[]
+
+  @@index([isActive, sortOrder])
+}
+
+model MarketTick {
+  id           String   @id @default(cuid())
+  instrumentId String
+  ts           DateTime @default(now())
+  price        Float
+  source       String
+  isVerified   Boolean  @default(false) // true only when sourced from an authorized external provider
+  instrument   Instrument @relation(fields: [instrumentId], references: [id], onDelete: Cascade)
+
+  @@index([instrumentId, ts])
+}
+
+model MarketCandle {
+  id           String   @id @default(cuid())
+  instrumentId String
+  interval     String
+  openTs       DateTime
+  open         Float
+  high         Float
+  low          Float
+  close        Float
+  source       String
+  instrument   Instrument @relation(fields: [instrumentId], references: [id], onDelete: Cascade)
+
+  @@unique([instrumentId, interval, openTs])
+  @@index([instrumentId, interval, openTs])
+}
+
+model Trade {
+  id               String   @id @default(cuid())
+  userId           String
+  accountId        String
+  instrumentId     String
+  mode             String // DEMO | REAL
+  direction        String // UP | DOWN
+  stakeMinor       Int
+  payoutBps        Int
+  entryPrice       Float
+  entryTs          DateTime
+  expiryTs         DateTime
+  durationSeconds  Int
+  status           String   @default("OPEN") // OPEN | WON | LOST | VOID
+  exitPrice        Float?
+  exitTs           DateTime?
+  settlementSource String?
+  payoutMinor      Int?
+  pnlMinor         Int?
+  clientRequestId  String?  @unique
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account          TradingAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  instrument       Instrument @relation(fields: [instrumentId], references: [id])
+
+  @@index([userId, createdAt])
+  @@index([status, expiryTs])
+  @@index([accountId, createdAt])
+}
+
+model Deposit {
+  id             String    @id @default(cuid())
+  userId         String
+  accountId      String
+  amountMinor    Int
+  currency       String    @default("USD")
+  method         String // SANDBOX_CARD | SANDBOX_CRYPTO | MANUAL_REVIEW
+  provider       String    @default("sandbox")
+  providerRef    String?
+  status         String    @default("PENDING") // PENDING | CONFIRMED | FAILED | EXPIRED
+  idempotencyKey String?   @unique
+  rawPayload     String?
+  createdAt      DateTime  @default(now())
+  confirmedAt    DateTime?
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([status])
+}
+
+model Withdrawal {
+  id               String    @id @default(cuid())
+  userId           String
+  accountId        String
+  amountMinor      Int
+  currency         String    @default("USD")
+  method           String // SANDBOX_BANK | SANDBOX_CRYPTO
+  destination      String // masked/encrypted at rest in production
+  status           String    @default("REQUESTED") // REQUESTED | UNDER_REVIEW | APPROVED | REJECTED | PAID | CANCELLED
+  reviewedBy       String?
+  reviewedAt       DateTime?
+  note             String?
+  providerRef      String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([status])
+}
+
+model KycRecord {
+  id                String    @id @default(cuid())
+  userId            String
+  status            String    @default("NOT_STARTED") // NOT_STARTED | PENDING | APPROVED | REJECTED
+  legalName         String?
+  dateOfBirth       DateTime?
+  country           String?
+  documentType      String? // PASSPORT | NATIONAL_ID | DRIVING_LICENCE
+  documentNumberHash String? // sha256 — raw number is never stored
+  documentFrontPath String?
+  documentBackPath  String?
+  selfiePath        String?
+  sanctionsResult   String? // CLEAR | HIT | NOT_RUN
+  sanctionsCheckedAt DateTime?
+  pepResult         String?
+  ageVerified       Boolean   @default(false)
+  jurisdictionOk    Boolean   @default(false)
+  rejectionReason   String?
+  submittedAt       DateTime?
+  reviewedBy        String?
+  reviewedAt        DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@index([documentNumberHash])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  kind      String // TRADE | WALLET | KYC | SECURITY | SYSTEM
+  title     String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorRole  String?
+  action     String
+  targetType String?
+  targetId   String?
+  meta       String? // JSON text
+  ip         String?
+  createdAt  DateTime @default(now())
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([action, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model SystemSetting {
+  key       String   @id
+  value     String // JSON text
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+}
+
+// Dev/test email delivery. In production this table is replaced by a real ESP.
+model OutboxMessage {
+  id        String    @id @default(cuid())
+  to        String
+  kind      String
+  subject   String
+  body      String
+  createdAt DateTime  @default(now())
+  sentAt    DateTime?
+}
+
+// Provider webhook receipts — the idempotency guard against duplicate payments.
+model WebhookEvent {
+  id          String    @id @default(cuid())
+  provider    String
+  eventId     String    @unique
+  payload     String
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+  result      String?
+}
